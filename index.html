@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tag Online App</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="manifest" href="manifest.json">
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header" id="appHeader" style="display: none;">
+            <button class="back-btn hidden" id="backBtn"><i class="fa-solid fa-chevron-left"></i></button>
+            <h1 id="headerTitle">ระบบแจ้งซ่อมออนไลน์</h1>
+            <div class="header-right" style="display: flex; gap: 12px; align-items: center;">
+                <button id="themeToggleBtn" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
+                <div class="profile-pic" onclick="app.logout()"><i class="fa-solid fa-right-from-bracket"></i></div>
+            </div>
+        </header>
+
+        <!-- Screens -->
+        <main class="app-content">
+            
+            <!-- Login Screen -->
+            <section id="screen-login" class="screen active">
+                <div class="login-wrapper">
+                    <div class="login-logo">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </div>
+                    <h2>Tag Online</h2>
+                    <p class="login-subtitle">ระบบแจ้งซ่อมออนไลน์</p>
+                    
+                    <form class="form-container" style="background: transparent; border: none; padding: 0;" onsubmit="event.preventDefault(); app.loginLocal();">
+                        <div class="form-group">
+                            <input type="text" id="loginUsername" placeholder="ชื่อผู้ใช้งาน (Username)" class="login-input">
+                        </div>
+                        <div class="form-group">
+                            <input type="password" id="loginPassword" placeholder="รหัสผ่าน (Password)" class="login-input">
+                        </div>
+                        <button type="submit" class="btn-submit">เข้าสู่ระบบ</button>
+                        
+                        <div class="login-divider"><span>หรือ</span></div>
+                        
+                        <button type="button" class="btn-sso" onclick="app.loginSSO()">
+                            <i class="fa-brands fa-microsoft"></i> เข้าสู่ระบบด้วย Microsoft 365
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Main Menu Screen -->
+            <section id="screen-home" class="screen">
+                <div class="welcome-section">
+                    <h2>สวัสดี, <span id="userNameDisplay">ผู้ใช้งาน</span>!</h2>
+                    <p>สิทธิ์การใช้งาน: <span id="userRoleDisplay" class="role-badge">User</span></p>
+                </div>
+                
+                <div class="menu-grid" id="mainMenuGrid">
+                    <!-- เมนูจะถูกสร้างอัตโนมัติตามสิทธิ์ (Role) -->
+                </div>
+
+                <div class="recent-activity" id="recentActivitySection">
+                    <div class="section-header">
+                        <h3>รายการของคุณล่าสุด</h3>
+                        <a href="#" onclick="app.navigate('screen-all-tags', 'รายการ TAG ทั้งหมด')">ดูทั้งหมด</a>
+                    </div>
+                    <div class="activity-list" id="recentList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Open TAG Form Screen -->
+            <section id="screen-open-tag" class="screen">
+                <div class="form-container">
+                    <div class="form-group">
+                        <label>เลขที่ TAG</label>
+                        <input type="text" id="tagNoDisplay" value="TAG-AUTO" readonly class="readonly-input">
+                        <span class="subtext">สร้างอัตโนมัติ</span>
+                    </div>
+                    <div class="form-group">
+                        <label>ชื่อผู้แจ้ง</label>
+                        <input type="text" id="tagReporter" readonly class="readonly-input">
+                    </div>
+                    <div class="form-group">
+                        <label>ฝ่าย</label>
+                        <select id="divisionSelect" onchange="app.updateDepartments()">
+                            <option value="">เลือกฝ่าย</option>
+                            <option value="8">ฝ่ายบริหาร</option>
+                            <option value="1">ฝ่ายผลิต</option>
+                            <option value="6">ฝ่ายสนับสนุน</option>
+                            <option value="7">ฝ่ายสำนักงาน</option>
+                            <option value="2">ฝ่ายเครื่องกล</option>
+                            <option value="3">ฝ่ายไฟฟ้า</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>แผนก</label>
+                        <select id="departmentSelect">
+                            <option value="">เลือกแผนก (กรุณาเลือกฝ่ายก่อน)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>หัวข้อที่แจ้ง</label>
+                        <select id="subjectSelect">
+                            <option value="">-- เลือกหัวข้อที่แจ้ง --</option>
+                            <option value="1">พนักงานบกพร่องต่อหน้าที่</option>
+                            <option value="2">ความสะอาด 5ส.</option>
+                            <option value="3">พื้นที่ไม่ปลอดภัย</option>
+                            <option value="4">กิจกรรมก่อเกิดความเสี่ยง ต่ออุบัติเหตุ อุบัติภัย</option>
+                            <option value="5">เครื่องจักรทำงานผิดปกติ</option>
+                            <option value="6">จุดรั่วไหลน้ำร้อน</option>
+                            <option value="7">จุดรั่วไหล ลม</option>
+                            <option value="8">จุดรั่วไหล Steam</option>
+                            <option value="9">จุดรั่วไหล น้ำอ้อย น้ำเชื่อม โมลาส น้ำตาล</option>
+                            <option value="10">จุดก่อเกิดแบคทีเรีย ในกระบวนการ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>ปัญหา / จุดบกพร่อง</label>
+                        <textarea rows="4" placeholder="อธิบายรายละเอียดปัญหา..." id="problemDesc"></textarea>
+                    </div>
+                    <div class="form-group file-upload">
+                        <label>แนบภาพ (ก่อนซ่อม)</label>
+                        <div class="upload-box">
+                            <i class="fa-solid fa-camera"></i>
+                            <p>ถ่ายภาพ หรือ เลือกรูป</p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn-submit" onclick="app.mockSubmit()">บันทึก TAG</button>
+                </div>
+            </section>
+
+            <!-- Close TAG List Screen -->
+            <section id="screen-close-tag" class="screen">
+                <div class="search-bar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="ค้นหา TAG หรือ หัวข้อ...">
+                </div>
+                <div class="tag-list" id="openTagsList">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- All TAGs List Screen -->
+            <section id="screen-all-tags" class="screen">
+                <div class="filter-tabs">
+                    <button class="tab active">ทั้งหมด</button>
+                    <button class="tab">กำลังซ่อม</button>
+                    <button class="tab">เสร็จสิ้น</button>
+                </div>
+                <div class="tag-list" id="allTagsList">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Dashboard Screen -->
+            <section id="screen-dashboard" class="screen">
+                <div class="stat-cards">
+                    <div class="stat-card blue">
+                        <div class="stat-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statOpen">0</h3>
+                            <p>เปิดอยู่</p>
+                        </div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-icon"><i class="fa-solid fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statClosed">0</h3>
+                            <p>ปิดแล้ว</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>สถิติการเปิดงาน</h3>
+                    <div class="mock-chart bar-chart">
+                        <div class="bar" style="height: 60%;"><span>จ</span></div>
+                        <div class="bar" style="height: 80%;"><span>อ</span></div>
+                        <div class="bar" style="height: 40%;"><span>พ</span></div>
+                        <div class="bar" style="height: 90%;"><span>พฤ</span></div>
+                        <div class="bar" style="height: 50%;"><span>ศ</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Manage Users Screen (Admin Only) -->
+            <section id="screen-manage-users" class="screen">
+                <div class="section-header">
+                    <h3>จัดการผู้ใช้งาน</h3>
+                    <button onclick="app.openUserModal()" style="background:var(--primary); color:white; border:none; padding:8px 16px; border-radius:10px; cursor:pointer; font-weight:500;"><i class="fa-solid fa-plus"></i> เพิ่ม</button>
+                </div>
+
+                <div style="background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px;">
+                    <h4 style="margin-bottom: 10px; font-size: 0.95rem;">ตั้งค่าระบบ SSO</h4>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="ssoReplaceLocal" onchange="localStorage.setItem('ssoReplaceLocal', this.checked)"> 
+                        <span style="font-size: 0.85rem; color: var(--text-main);">ลบข้อมูล User Local ออกหากมีการ Login ด้วย SSO</span>
+                    </label>
+                </div>
+
+                <div class="tag-list" id="userManagementList">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast"></div>
+
+        <!-- User Management Modal -->
+        <div id="userModal" class="modal-overlay" style="display:none;">
+            <div class="modal-content">
+                <h3 id="userModalTitle">เพิ่มผู้ใช้งาน</h3>
+                <div class="form-group">
+                    <label>Username (ห้ามเว้นวรรค)</label>
+                    <input type="text" id="modalUsername" placeholder="กรอก Username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="text" id="modalPassword" placeholder="กรอกรหัสผ่าน">
+                </div>
+                <div class="form-group">
+                    <label>ชื่อ-นามสกุล / แผนก</label>
+                    <input type="text" id="modalName" placeholder="เช่น ทีมช่าง 1">
+                </div>
+                <div class="form-group">
+                    <label>สิทธิ์การใช้งาน (Role)</label>
+                    <select id="modalRole">
+                        <option value="user">ผู้ใช้งานทั่วไป (User)</option>
+                        <option value="engineer">ทีมช่าง (Engineer)</option>
+                        <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:20px;">
+                    <button class="btn-submit" style="background:var(--border-color); color:var(--text-main); margin-top:0;" onclick="app.closeUserModal()">ยกเลิก</button>
+                    <button class="btn-submit" style="margin-top:0;" onclick="app.saveUser()">บันทึก</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="app.js?v=5" defer></script>
+</body>
+</html>
